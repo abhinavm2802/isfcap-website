@@ -1,0 +1,30 @@
+name: Monthly complaints data update
+
+on:
+  schedule:
+    - cron: "30 0 1 * *"   # 1st of every month, 06:00 IST
+    - cron: "30 0 3 * *"   # backup run on the 3rd, in case the 1st is skipped
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish nil complaints data for the last completed month
+        run: python3 update_complaints.py
+      - name: Commit and push
+        run: |
+          git config user.name "Abhinav Mehra"
+          git config user.email "abhinav@isfcap.com"
+          git add complaints.html
+          git diff --cached --quiet || git commit -m "Monthly complaints data update"
+          git push
+      - name: Rebuild the website
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
